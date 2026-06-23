@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solaris Edge - Phoenix: Destino Final</title>
+  <style>
+    :root{
+      --cyan:#00eaff; --cyan-d:#0891a5; --gold:#ffcf4d; --green:#36f59a;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; min-height:100vh; color:#eafdff; overflow:hidden;
+      font-family:"Courier New",monospace;
+      background:
+        radial-gradient(1200px 600px at 50% -10%, #0a2540 0%, transparent 60%),
+        radial-gradient(900px 500px at 50% 110%, #1a0830 0%, transparent 60%),
+        #03040a;
+      display:flex; flex-direction:column; align-items:center;
+    }
+    body::before{
+      content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background-image:
+        radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+        radial-gradient(1px 1px at 70% 60%, #bff, transparent),
+        radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+        radial-gradient(2px 2px at 85% 20%, #9ef, transparent),
+        radial-gradient(1px 1px at 10% 70%, #fff, transparent);
+      opacity:.5; animation:twinkle 4s ease-in-out infinite alternate;
+    }
+    @keyframes twinkle{ from{opacity:.35} to{opacity:.7} }
+
+    #topbar{ display:none; gap:10px; margin:14px 0 6px; z-index:5; }
+    #stage{
+      position:relative; width:800px; height:600px; z-index:2;
+      border-radius:10px; overflow:hidden;
+      box-shadow:0 0 0 2px var(--cyan-d), 0 0 35px rgba(0,234,255,.35), inset 0 0 60px rgba(0,0,0,.6);
+    }
+    canvas{ display:block; width:800px; height:600px; background:#000; }
+    #ui-info{
+      position:absolute; top:50px; left:14px; z-index:4; font-size:15px;
+      color:#cfefff; text-shadow:0 0 8px var(--cyan); pointer-events:none; line-height:1.5;
+    }
+
+    .btn{
+      font-family:inherit; cursor:pointer; text-transform:uppercase; letter-spacing:2px;
+      color:var(--cyan); background:linear-gradient(180deg, rgba(0,234,255,.08), rgba(0,234,255,.02));
+      border:1.5px solid var(--cyan); border-radius:6px; padding:11px 22px; margin:6px; font-size:14px;
+      transition:all .18s ease; box-shadow:0 0 10px rgba(0,234,255,.15);
+    }
+    .btn:hover{ background:var(--cyan); color:#02121a; box-shadow:0 0 22px var(--cyan); transform:translateY(-1px); }
+    .btn.big{ font-size:20px; padding:14px 40px; letter-spacing:4px; }
+    .btn.small{ font-size:12px; padding:8px 14px; }
+    .btn.gold{ color:var(--gold); border-color:var(--gold); box-shadow:0 0 10px rgba(255,207,77,.2); }
+    .btn.gold:hover{ background:var(--gold); color:#1a1400; box-shadow:0 0 22px var(--gold); }
+
+    .overlay{
+      position:absolute; inset:0; z-index:100; display:none;
+      flex-direction:column; justify-content:center; align-items:center; text-align:center;
+      background:radial-gradient(circle at 50% 35%, rgba(5,18,32,.88), rgba(2,4,10,.97));
+      padding:24px;
+    }
+    .overlay.top{ z-index:200; }
+    .title{
+      margin:0; font-size:56px; letter-spacing:8px; color:#fff; font-weight:bold;
+      text-shadow:0 0 12px var(--cyan), 0 0 30px var(--cyan), 0 0 60px rgba(0,234,255,.6);
+      animation:pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse{ 50%{ text-shadow:0 0 18px var(--cyan),0 0 42px var(--cyan),0 0 80px var(--cyan); } }
+    .subtitle{ margin:6px 0 18px; color:var(--cyan); letter-spacing:5px; font-size:15px; opacity:.9; }
+    .panel{
+      border:2px solid var(--cyan); border-radius:12px; background:rgba(6,16,28,.92);
+      box-shadow:0 0 25px rgba(0,234,255,.25); padding:24px 30px; max-width:700px;
+    }
+    .muted{ color:#8fb6c4; font-size:13px; }
+    h2.head{ color:var(--cyan); letter-spacing:3px; text-shadow:0 0 10px var(--cyan); margin-top:0; }
+    .admin-row{ margin-top:16px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+    #adminCode{
+      background:#04141d; color:#eafdff; border:1.5px solid var(--cyan-d); border-radius:6px;
+      padding:9px 12px; font-family:inherit; letter-spacing:4px; width:120px; text-align:center;
+    }
+    #adminMsg{ font-size:12px; min-height:16px; margin-top:8px; }
+    #menuStatus{ color:var(--gold); min-height:18px; margin-bottom:4px; letter-spacing:1px; }
+    #highScore{ color:var(--green); font-size:13px; margin-top:12px; letter-spacing:1px; }
+    #levelSelect{ display:none; gap:6px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+    .text-box{
+      max-width:760px; padding:30px; border:2px solid var(--cyan); border-radius:12px;
+      background:rgba(6,16,28,.92); box-shadow:0 0 22px rgba(0,234,255,.3);
+      color:#dff8ff; font-size:19px; line-height:1.65; text-shadow:0 0 6px rgba(0,234,255,.4);
+    }
+    .skill-card{ border:1px solid var(--cyan); border-radius:8px; padding:12px; margin:10px; background:rgba(0,234,255,.06); display:inline-block; width:42%; vertical-align:top; }
+    #nameInput{
+      background:#04141d; color:#fff; border:2px solid var(--cyan); border-radius:6px;
+      padding:12px 14px; font-family:inherit; font-size:18px; letter-spacing:3px; text-align:center; width:240px; text-transform:uppercase;
+    }
+    table.board{ border-collapse:collapse; margin:14px auto 8px; min-width:340px; }
+    table.board th, table.board td{ padding:8px 18px; border-bottom:1px solid rgba(0,234,255,.25); font-size:16px; }
+    table.board th{ color:var(--cyan); letter-spacing:2px; text-transform:uppercase; font-size:13px; }
+    table.board td{ color:#dff8ff; }
+    table.board tr.hl td{ color:var(--gold); text-shadow:0 0 10px var(--gold); font-weight:bold; }
+    table.board tbody tr:nth-child(odd){ background:rgba(0,234,255,.04); }
+    #scanlines{
+      position:fixed; inset:0; z-index:50; pointer-events:none; opacity:.10;
+      background:repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="topbar">
+    <button id="pauseBtn" class="btn small">PAUSA (P)</button>
+    <button id="menuBtn" class="btn small">MENU</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <div id="ui-info">
+      <div id="timerDisplay">Tiempo: 01:00</div>
+      <div id="levelDisplay">Sector: 1</div>
+    </div>
+
+    <!-- MENU DE INICIO -->
+    <div id="mainMenu" class="overlay" style="display:flex;">
+      <h1 class="title">SOLARIS EDGE</h1>
+      <div class="subtitle">PHOENIX &middot; DESTINO FINAL</div>
+      <div id="menuStatus"></div>
+      <div><button id="playBtn" class="btn big">JUGAR</button></div>
+      <div>
+        <button id="instrBtn" class="btn">INSTRUCCIONES</button>
+        <button id="scoresBtn" class="btn">PUNTAJES</button>
+      </div>
+      <div class="admin-row">
+        <input type="password" id="adminCode" placeholder="****" maxlength="8"/>
+        <button id="creatorBtn" class="btn small">MODO CREADOR</button>
+      </div>
+      <div id="adminMsg"></div>
+      <div id="levelSelect">
+        <button class="btn small" id="level1Btn">EP 1</button>
+        <button class="btn small" id="level2Btn">EP 2</button>
+        <button class="btn small" id="level3Btn">EP 3</button>
+        <button class="btn small" id="level4Btn">EP 4 &middot; JEFE</button>
+      </div>
+      <div id="highScore"></div>
+    </div>
+
+    <!-- INSTRUCCIONES -->
+    <div id="instructionsOverlay" class="overlay">
+      <div class="panel">
+        <h2 class="head">COMO JUGAR</h2>
+        <p style="line-height:1.9; text-align:left;">
+          &#9664; &#9654; &#9650; &#9660; &nbsp;&mdash;&nbsp; Mover la nave<br>
+          ESPACIO &nbsp;&mdash;&nbsp; Disparar<br>
+          Q &nbsp;&mdash;&nbsp; Da&ntilde;o x2 (cuesta 250 de Aura-7)<br>
+          E &nbsp;&mdash;&nbsp; Escudo de 3 impactos (cuesta 500)<br>
+          P &nbsp;&mdash;&nbsp; Pausa<br><br>
+          <span class="muted">Sobrevive cada episodio, recarga el Aura-7 destruyendo enemigos y derrota al jefe Sirius en el episodio final.</span>
+        </p>
+        <button id="instrBackBtn" class="btn">VOLVER</button>
+      </div>
+    </div>
+
+    <!-- PUNTAJES -->
+    <div id="scoresOverlay" class="overlay">
+      <div class="panel">
+        <h2 class="head">MEJORES PILOTOS</h2>
+        <div id="scoresList"></div>
+        <button id="scoresBackBtn" class="btn">VOLVER</button>
+      </div>
+    </div>
+
+    <!-- NARRATIVA -->
+    <div id="narrativeOverlay" class="overlay">
+      <div id="storyBox" class="text-box"></div>
+      <button id="nextBtn" class="btn big" style="margin-top:22px;">SIGUIENTE</button>
+    </div>
+
+    <!-- PAUSA -->
+    <div id="pauseOverlay" class="overlay top">
+      <div class="panel">
+        <h2 class="head">SISTEMAS PAUSADOS</h2>
+        <button id="resumeBtn" class="btn big">REANUDAR</button><br>
+        <button id="pauseMenuBtn" class="btn">SALIR AL MENU</button>
+      </div>
+    </div>
+
+    <!-- VICTORIA + NOMBRE + TABLA -->
+    <div id="victoryOverlay" class="overlay top">
+      <div class="panel">
+        <h2 class="head" style="color:var(--gold); text-shadow:0 0 14px var(--gold);">&iexcl;VICTORIA!</h2>
+        <p>Mision cumplida, Kael. Aethelgard esta a salvo.</p>
+        <div id="nameEntry">
+          <p>Puntaje obtenido: <b style="color:var(--cyan);"><span id="victoryScore">0</span></b></p>
+          <p class="muted">Ingresa tu nombre de piloto:</p>
+          <input id="nameInput" maxlength="12" placeholder="TU NOMBRE"/><br>
+          <button id="saveScoreBtn" class="btn gold big">GUARDAR</button>
+        </div>
+        <div id="victoryBoard" style="display:none;">
+          <h2 class="head">TABLA DE PUNTAJES</h2>
+          <div id="victoryBoardList"></div>
+          <button id="playAgainBtn" class="btn">JUGAR DE NUEVO</button>
+          <button id="victoryMenuBtn" class="btn">MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scanlines"></div>
+
+
+  <!-- El juego se arranca desde el orquestador (capa de lógica) -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
